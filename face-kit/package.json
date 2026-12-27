@@ -1,0 +1,43 @@
+{
+  "name": "@identixia/face-kit",
+  "version": "2.0.1",
+  "description": "Identixia Face SDK for browsers: on-device face detection, quality, attributes, recognition, and liveness in WebAssembly.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./capture": "./src/capture.js",
+    "./worker": "./src/worker.js",
+    "./wasm/*": "./wasm/*"
+  },
+  "files": [
+    "src",
+    "wasm",
+    "README.md",
+    "LICENSE.txt"
+  ],
+  "sideEffects": false,
+  "keywords": [
+    "identixia",
+    "face recognition",
+    "face detection",
+    "liveness detection",
+    "face verification",
+    "anti-spoofing",
+    "webassembly",
+    "browser biometrics"
+  ],
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "homepage": "https://identixia.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/identixia-IDV/identixia-face-web.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

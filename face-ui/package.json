@@ -1,0 +1,40 @@
+{
+  "name": "@identixia/face-ui",
+  "version": "2.0.1",
+  "description": "Identixia Face UI for browsers: camera-only auto capture as a custom element.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE.txt"
+  ],
+  "peerDependencies": {
+    "@identixia/face-kit": "2.0.1"
+  },
+  "keywords": [
+    "identixia",
+    "face capture",
+    "liveness",
+    "camera",
+    "auto-capture",
+    "web component",
+    "kyc"
+  ],
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "homepage": "https://identixia.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/identixia-IDV/identixia-face-web.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
