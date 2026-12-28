@@ -1,6 +1,6 @@
 {
   "name": "@identixia/face-kit",
-  "version": "2.0.1",
+  "version": "2.0.3",
   "description": "Identixia Face SDK for browsers: on-device face detection, quality, attributes, recognition, and liveness in WebAssembly.",
   "type": "module",
   "main": "./src/index.js",

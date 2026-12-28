@@ -1,6 +1,6 @@
 {
   "name": "@identixia/face-ui",
-  "version": "2.0.1",
+  "version": "2.0.3",
   "description": "Identixia Face UI for browsers: camera-only auto capture as a custom element.",
   "type": "module",
   "main": "./src/index.js",
@@ -17,7 +17,7 @@
     "LICENSE.txt"
   ],
   "peerDependencies": {
-    "@identixia/face-kit": "2.0.1"
+    "@identixia/face-kit": "2.0.3"
   },
   "keywords": [
     "identixia",

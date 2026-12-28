@@ -15,7 +15,7 @@ Serve these with your app:
 - `node_modules/@identixia/face-kit/wasm/` (the four engine builds; bundlers that understand
   `new URL(..., import.meta.url)` copy them for you, otherwise copy the folder and pass `wasmUrl`)
 - the Identixia models your license covers, with `catalog.ixm`. Download the raw files from
-  `https://downloads.identixia.com/facesdk/2.0.1/models/`, then serve the edition you licensed
+  `https://downloads.identixia.com/facesdk/2.0.3/models/`, then serve the edition you licensed
   from your own site
 - `grant.json` and your license key
 
