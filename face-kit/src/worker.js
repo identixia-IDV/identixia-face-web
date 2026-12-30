@@ -33,11 +33,53 @@ function takeString(pointer) {
   return text;
 }
 
+const openCache = async (name) => (name && typeof caches !== "undefined" ? caches.open(name).catch(() => null) : null);
+
+/** A short fingerprint for cache names, not a security check: the SDK authenticates every model file itself. */
+function fingerprint(bytes) {
+  let a = 0x811c9dc5, b = 0x1000193;
+  for (const byte of bytes) {
+    a = Math.imul(a ^ byte, 0x01000193) >>> 0;
+    b = (Math.imul(b, 31) + byte) >>> 0;
+  }
+  return `${bytes.length.toString(36)}${a.toString(36)}${b.toString(36)}`;
+}
+
+/** The current catalog from the site. The last copy is used only when the site cannot be reached. */
+async function fetchCatalog(url, cacheName) {
+  const cache = await openCache(cacheName && `${cacheName}-catalogs`);
+  let response;
+  try {
+    response = await fetch(url, { cache: "no-cache" });
+  } catch (error) {
+    const saved = cache && await cache.match(url);
+    if (saved) return new Uint8Array(await saved.arrayBuffer());
+    throw new Error(`Could not load ${url} (${error.message})`);
+  }
+  if (!response.ok) throw new Error(`Could not load ${url} (HTTP ${response.status})`);
+  if (cache) await cache.put(url, response.clone()).catch(() => {});
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+/**
+ * The cache for this exact set of models. The catalog lists every model's checksum, so it changes whenever a model
+ * does, and a new catalog starts a new cache. Older caches for the same folder are removed.
+ */
+async function modelCache(root, catalog, cacheName) {
+  if (!cacheName || typeof caches === "undefined") return null;
+  const folder = `${cacheName}-${fingerprint(new TextEncoder().encode(root))}-`;
+  const current = folder + fingerprint(catalog);
+  const names = await caches.keys().catch(() => []);
+  await Promise.all(names.filter((name) => name === "identixia-models-v2" || (name.startsWith(folder) && name !== current))
+    .map((name) => caches.delete(name).catch(() => false)));
+  return current;
+}
+
 async function fetchCached(url, cacheName) {
-  const cache = cacheName && typeof caches !== "undefined" ? await caches.open(cacheName).catch(() => null) : null;
+  const cache = await openCache(cacheName);
   const hit = cache && await cache.match(url);
   if (hit) return new Uint8Array(await hit.arrayBuffer());
-  const response = await fetch(url);
+  const response = await fetch(url, { cache: "no-cache" });
   if (!response.ok) throw new Error(`Could not load ${url} (HTTP ${response.status})`);
   if (cache) await cache.put(url, response.clone()).catch(() => {});
   return new Uint8Array(await response.arrayBuffer());
@@ -53,11 +95,13 @@ async function init({ moduleUrl, modelsUrl, modelFiles, grant, license, threads,
   const base = moduleUrl.slice(0, moduleUrl.lastIndexOf("/") + 1);
   M = await create({ locateFile: (file) => base + file, mainScriptUrlOrBlob: moduleUrl });
   const root = modelsUrl.endsWith("/") ? modelsUrl : modelsUrl + "/";
-  writeFile("/identixia/models/catalog.ixm", await fetchCached(root + "catalog.ixm", cacheName));
+  const catalog = await fetchCatalog(root + "catalog.ixm", cacheName);
+  const cache = await modelCache(root, catalog, cacheName);
+  writeFile("/identixia/models/catalog.ixm", catalog);
   const files = modelFiles && modelFiles.length ? modelFiles : ON_DEVICE_MODELS;
   let loaded = 0;
   await Promise.all(files.map(async (path) => {
-    writeFile("/identixia/models/" + path, await fetchCached(root + path, cacheName));
+    writeFile("/identixia/models/" + path, await fetchCached(root + path, cache));
     self.postMessage({ progress: { loaded: ++loaded, total: files.length, file: path } });
   }));
   writeFile("/identixia/grant.json", new TextEncoder().encode(grant));

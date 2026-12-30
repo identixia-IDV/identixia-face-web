@@ -3,6 +3,16 @@ import { GALLERY_OPERATIONS, LocalGallery } from "./gallery.js";
 
 const SIMD_PROBE = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
 const LICENSE_KEY = "identixia.license";
+const SITE_KEY = "identixia.license.site"; // the site's own key at the time a visitor activated another one
+
+function savedLicense(site) {
+  if (typeof localStorage === "undefined") return null;
+  const saved = localStorage.getItem(LICENSE_KEY);
+  if (!saved || !site || localStorage.getItem(SITE_KEY) === site) return saved;
+  // The site ships a different key than when this one was saved, for example a renewal: the site's key wins.
+  FaceEngine.forgetLicense();
+  return null;
+}
 const LICENSING = ["getMachineCode", "getLicenseStatus", "activateLicense"];
 
 /** An error from the SDK, with its `code` and the full `response` when there is one. */
@@ -57,7 +67,7 @@ export class FaceEngine {
    * - `wasmUrl`: the folder holding `<variant>/identixia_face.{mjs,wasm}`; defaults to this package's `wasm/` folder.
    * - `variant`: `auto` (default: `simd`, or `scalar` without SIMD), `simd-mt`, `simd`, `mt`, or `scalar`. Threaded builds need COOP and COEP headers.
    * - `threads`: inference threads for the threaded builds (default: up to 4).
-   * - `cacheName`: Cache Storage bucket for models, or `null` to always download.
+   * - `cacheName`: prefix of the Cache Storage buckets for models, or `null` to always download. New models start a new bucket.
    * - `onProgress({ loaded, total, file })`: model download progress.
    */
   static async create(options = {}) {
@@ -91,8 +101,8 @@ export class FaceEngine {
       this._pending.clear();
     };
     this.ready = (async () => {
-      const saved = typeof localStorage !== "undefined" ? localStorage.getItem(LICENSE_KEY) : null;
-      const license = saved || options.license || (options.licenseUrl ? await text(options.licenseUrl).catch(() => "") : "");
+      this._siteLicense = String(options.license || (options.licenseUrl ? await text(options.licenseUrl).catch(() => "") : "")).trim();
+      const license = savedLicense(this._siteLicense) || this._siteLicense;
       const grant = options.grant ? (typeof options.grant === "string" ? options.grant : JSON.stringify(options.grant)) : await text(options.grantUrl || "grant.json");
       const { result } = await this._post("init", {
         moduleUrl: wasmUrl + variant + "/identixia_face.mjs",
@@ -100,7 +110,7 @@ export class FaceEngine {
         modelFiles: options.modelFiles || null,
         grant, license,
         threads: variant.endsWith("mt") ? options.threads || Math.min(4, navigator.hardwareConcurrency || 2) : 1,
-        cacheName: options.cacheName === undefined ? "identixia-models-v2" : options.cacheName,
+        cacheName: options.cacheName === undefined ? "identixia-models-v3" : options.cacheName,
       });
       this.info = result;
       return this;
@@ -140,6 +150,7 @@ export class FaceEngine {
     const { result, ms } = await this._post("execute", request);
     if (request.operation === "activateLicense" && result?.metadata?.status >= 0 && request.license && typeof localStorage !== "undefined") {
       localStorage.setItem(LICENSE_KEY, String(request.license).trim());
+      localStorage.setItem(SITE_KEY, this._siteLicense || "");
     }
     return Object.assign(result, { timing: { ...(result.timing || {}), workerMs: Math.round(ms * 10) / 10 } });
   }
@@ -166,12 +177,14 @@ export class FaceEngine {
 
   /** Activates a license key and keeps it for the next visit. */
   async activate(license) {
-    return this.call("activateLicense", { license });
+    return this.call("activateLicense", { license: String(license).trim() });
   }
 
   /** Forgets the license saved by activate(). */
   static forgetLicense() {
-    if (typeof localStorage !== "undefined") localStorage.removeItem(LICENSE_KEY);
+    if (typeof localStorage === "undefined") return;
+    localStorage.removeItem(LICENSE_KEY);
+    localStorage.removeItem(SITE_KEY);
   }
 
   terminate() {

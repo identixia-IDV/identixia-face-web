@@ -11,7 +11,7 @@ The npm packages contain the four WebAssembly builds. They do not contain models
 Download the mobile models your license covers, with `catalog.ixm`, from Identixia or from:
 
 ```
-https://downloads.identixia.com/facesdk/2.0.3/models/
+https://downloads.identixia.com/facesdk/2.0.4/models/
 ```
 
 Then serve those files from your own site, for example `/identixia/models/`. Also serve `grant.json` and `license.txt`. Browser licenses are bound to the site domain.

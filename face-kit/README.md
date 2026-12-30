@@ -15,7 +15,7 @@ Serve these with your app:
 - `node_modules/@identixia/face-kit/wasm/` (the four engine builds; bundlers that understand
   `new URL(..., import.meta.url)` copy them for you, otherwise copy the folder and pass `wasmUrl`)
 - the Identixia models your license covers, with `catalog.ixm`. Download the raw files from
-  `https://downloads.identixia.com/facesdk/2.0.3/models/`, then serve the edition you licensed
+  `https://downloads.identixia.com/facesdk/2.0.4/models/`, then serve the edition you licensed
   from your own site
 - `grant.json` and your license key
 
@@ -87,6 +87,9 @@ as the Android and iOS kits. `@identixia/face-ui` wraps them in a camera element
 Browser licenses are bound to domains. `await engine.machineCode()` returns a code that names the page's
 host; send it to Identixia to get a key for `app.example.com` or `*.example.com`. The SDK refuses a key for
 another domain, platform, or device, and a key that was changed or has expired. `engine.activate(key)` keeps
-an activated key in local storage for the next visit.
+an activated key in local storage for the next visit. If the site later ships a different key, the site's key is used.
+
+Models are cached in the browser per release: when `catalog.ixm` on your site changes, the new models are downloaded and
+the old ones are removed.
 
 See the Identixia Face SDK documentation for every operation, option, and result field.
